@@ -1,0 +1,32 @@
+# Call 64 video settings. All times are on the original recording clock;
+# scripts/videogen/edit-audio.mjs applies `edit` and writes the map that
+# carries them onto the edited audio.
+
+edit:
+  silence:
+    minGapSec: 2
+    keepSec: 0.75
+    thresholdDb: -40
+
+# Highlight before the preroll: Istora on why ETC can weather this, over the
+# storm image from the deck. The cut takes out a long pause and a "like".
+coldOpen:
+  from: "36:51.25"
+  to: "37:09.0"
+  cuts:
+    - { from: "36:58.57", to: "37:01.10" }
+  quote: I think we really have a golden opportunity, and we might see in the next few months these bigger projects having insurmountable problems, whereas ETC may be, in its small position, able to survive the coming storm.
+  src: coldopen-storm.webp
+
+# Istora's presentation, screen-shared from the start until the Q&A opens.
+# Full screen, so no overlay covers the slides. The clip is cut from the
+# recording on the edited clock (same kept spans as the audio).
+displays:
+  - from: "0:00"
+    to: "37:43.65"
+    src: share.mp4
+    full: true
+
+# YouTube thumbnail: no guest this call, so show all speakers.
+thumbnail:
+  faces: all

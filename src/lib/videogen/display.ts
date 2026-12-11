@@ -37,7 +37,8 @@ type Item = {
   media: HTMLImageElement | HTMLVideoElement;
 };
 
-type Session = { start: number; end: number };
+// full: some window in the session is full screen (see Display.full).
+type Session = { start: number; end: number; full: boolean };
 
 const layerEl = document.getElementById("display")!;
 
@@ -91,8 +92,9 @@ export function setDisplays(list: Display[] | undefined): void {
     const last = sessions[sessions.length - 1];
     if (last && d.start <= last.end + 0.05) {
       last.end = Math.max(last.end, d.end);
+      last.full ||= !!d.full;
     } else {
-      sessions.push({ start: d.start, end: d.end });
+      sessions.push({ start: d.start, end: d.end, full: !!d.full });
     }
   }
 }
@@ -229,6 +231,9 @@ export function updateDisplay(t: number): void {
     vizCanvas.style.opacity = viz;
     amaEl.style.opacity = viz;
     stageEl.classList.toggle("display-mode", dm > 0);
+    // A full-screen session lifts the layer over every overlay, so they fade
+    // out under it with the same ramp.
+    stageEl.classList.toggle("display-full", dm > 0 && !!s?.full);
     setStackProgress(dm, nameAlpha);
   }
 

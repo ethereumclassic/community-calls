@@ -30,6 +30,10 @@ const displaySchema = z.object({
   // Videos: playback rate (1 = natural) and whether to loop to fill the window.
   rate: z.number().positive().optional(),
   loop: z.boolean().optional(),
+  // Full screen: the asset covers every overlay (header, roster, subtitles,
+  // chapter bar) and drops the vignette. For a screen-shared presentation,
+  // where any overlay would hide the slides.
+  full: z.boolean().optional(),
 });
 
 // Cold open: a short highlight from the call played before the preroll, over
@@ -162,6 +166,7 @@ export function buildDisplays(id: string): Display[] | undefined {
       if (d.focus) out.focus = d.focus;
       if (d.rate != null) out.rate = d.rate;
       if (d.loop != null) out.loop = d.loop;
+      if (d.full) out.full = true;
       return out;
     })
     .sort((a, b) => a.start - b.start);

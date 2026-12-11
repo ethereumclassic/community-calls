@@ -269,8 +269,10 @@ export function thumbnailSlide(ctx: SlideContext): HTMLElement {
   root.innerHTML = `
     ${co ? `<img class="thumb-bg" src="${co.src}" alt="" />` : ""}
     <div class="thumb-shade"></div>
-    <div class="thumb-num">${ctx.call?.number != null ? `#${ctx.call.number}` : ""}</div>
-    <h1 class="thumb-title">${ctx.call?.title ?? ""}</h1>
+    <div class="thumb-text">
+      <div class="thumb-num">${ctx.call?.number != null ? `#${ctx.call.number}` : ""}</div>
+      <h1 class="thumb-title">${ctx.call?.title ?? ""}</h1>
+    </div>
     ${who ? `<div class="thumb-face"></div>` : ""}
     ${all ? `<div class="thumb-faces"></div>` : ""}`;
   const face = root.querySelector<HTMLElement>(".thumb-face");

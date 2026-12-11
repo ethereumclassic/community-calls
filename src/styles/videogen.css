@@ -293,6 +293,15 @@ body::before {
   justify-content: center;
   opacity: 0;
 }
+/* Full screen (a screen-shared presentation): the layer rises over the
+   header, roster, subtitles and chapter bar, and drops the vignette, so
+   nothing covers the slides. Still under the preroll/postroll slides. */
+.stage.display-full .display-layer {
+  z-index: 20;
+}
+.stage.display-full .display-layer::after {
+  display: none;
+}
 /* Subtitles over a bright asset need a much heavier shadow than over the
    waveform. */
 .stage.display-mode .subtitle {
@@ -1363,10 +1372,19 @@ body::before {
   transform-origin: 0 0;
   text-shadow: 0 3px 18px rgba(0, 0, 0, 0.9);
 }
-.thumb-num {
+/* Number and title stack from the bottom, so a title that wraps to two lines
+   pushes the number up instead of running into it. */
+.thumb-text {
   position: absolute;
-  left: 104px;
-  bottom: 400px;
+  left: 96px;
+  bottom: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 40px;
+}
+.thumb-num {
+  margin-left: 8px;
   font-family: var(--font-mono);
   font-size: 120px;
   font-weight: 700;
@@ -1375,9 +1393,6 @@ body::before {
   text-shadow: 0 4px 24px rgba(0, 0, 0, 0.9);
 }
 .thumb-title {
-  position: absolute;
-  left: 96px;
-  bottom: 150px;
   max-width: 1050px;
   margin: 0;
   font-size: 230px;

@@ -23,6 +23,9 @@ export type Display = {
   focus?: string; // "x% y%" of the frame
   // video playback
   rate?: number;
+  // full screen: the asset covers the header, roster, subtitles and chapter
+  // bar (a screen-shared presentation), with no vignette
+  full?: boolean;
   loop?: boolean;
 };
 

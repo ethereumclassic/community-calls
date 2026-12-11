@@ -9,6 +9,7 @@ import {
 } from "../../../lib/videogen/calls-server";
 import { parseVtt } from "../../../lib/videogen/vtt";
 import { buildTimeline } from "../../../lib/videogen/timeline";
+import { existsSync, readFileSync } from "node:fs";
 
 // Dev-only review page for a call's rendered video: a wide scrubber with the
 // chapters and display windows marked on the video clock, keyboard transport,
@@ -83,6 +84,25 @@ const slideKeys = timeline.segments.flatMap((s) =>
   s.kind === "slide" ? [s.key] : [],
 );
 const slideViewUrl = `${pageUrl}&slide=${slideKeys[0] ?? "hero"}`;
+
+// Pre-render checklist: .cache/videogen/<id>/checks.json lists the moments to
+// look at before the full render ({ title, note?, file? }, file relative to
+// the cache dir). A clip shows once its file exists; reload to pick up more.
+type Check = { title: string; note?: string; file?: string };
+const cacheDir = `.cache/videogen/${entry.id}`;
+let checks: (Check & { ready: boolean })[] = [];
+try {
+  const list = JSON.parse(
+    readFileSync(`${cacheDir}/checks.json`, "utf8"),
+  ) as Check[];
+  checks = list.map((c) => ({
+    ...c,
+    ready: !!c.file && existsSync(`${cacheDir}/${c.file}`),
+  }));
+} catch {
+  /* no checklist for this call */
+}
+const hasThumb = existsSync(`${cacheDir}/thumbnail.jpg`);
 ---
 
 <!doctype html>
@@ -319,6 +339,49 @@ const slideViewUrl = `${pageUrl}&slide=${slideKeys[0] ?? "hero"}`;
         padding: 8px;
         border-radius: 6px;
       }
+      .checks {
+        border: 1px solid #3ddc84;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 16px;
+      }
+      .checks h2 {
+        font-size: 15px;
+        margin: 0 0 10px;
+        color: #3ddc84;
+      }
+      .checks .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+        gap: 12px;
+      }
+      .checks figure {
+        margin: 0;
+        background: #141418;
+        border-radius: 6px;
+        padding: 8px;
+      }
+      .checks video,
+      .checks img {
+        width: 100%;
+        border-radius: 4px;
+        display: block;
+      }
+      .checks figcaption {
+        margin-top: 6px;
+        color: #9ca3af;
+      }
+      .checks figcaption b {
+        color: #fff;
+      }
+      .checks .pending {
+        aspect-ratio: 16 / 9;
+        display: grid;
+        place-items: center;
+        background: #1f1f25;
+        color: #f59e0b;
+        border-radius: 4px;
+      }
     </style>
   </head>
   <body>
@@ -328,6 +391,43 @@ const slideViewUrl = `${pageUrl}&slide=${slideKeys[0] ?? "hero"}`;
         {review.title}
         <span>· review</span>
       </h1>
+      {
+        (hasThumb || checks.length > 0) && (
+          <section class="checks">
+            <h2>Check before the full render</h2>
+            <div class="grid">
+              {hasThumb && (
+                <figure>
+                  <img
+                    src={`${review.cacheBase}thumbnail.jpg`}
+                    alt="thumbnail"
+                  />
+                  <figcaption>
+                    <b>Thumbnail</b>
+                  </figcaption>
+                </figure>
+              )}
+              {checks.map((c) => (
+                <figure>
+                  {c.ready ? (
+                    <video
+                      src={`${review.cacheBase}${c.file}`}
+                      controls
+                      preload="metadata"
+                    />
+                  ) : (
+                    <div class="pending">rendering… reload later</div>
+                  )}
+                  <figcaption>
+                    <b>{c.title}</b>
+                    {c.note && <div>{c.note}</div>}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )
+      }
       <video id="v" src={review.renderUrl} preload="none" controls></video>
       <div class="missing hidden" id="missing">
         No render in the cache for this call. Expected

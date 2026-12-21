@@ -135,15 +135,19 @@ const SHARE_TIMEZONES = [
 
 /**
  * Share-post timezones, condensed for the character-limited X post: the date
- * and time in UTC, then the other zones' 24-hour times. A zone that falls on
- * a different calendar day gets its weekday appended.
+ * and time in UTC, then the other zones' 24-hour times. In the minimal form a
+ * zone that falls on a different calendar day gets its weekday appended.
  *
- *   Fri 11 Sep · 07:00 UTC 🌏
- *   🇨🇳 15:00 CST · 🇺🇸 03:00 ET
+ *   🌏 Fri 11 Sep · 07:00 UTC        (full: one line per zone)
+ *   🇨🇳 Fri 11 Sep · 15:00 CST
+ *   🇺🇸 Fri 11 Sep · 03:00 ET
+ *
+ *   Fri 11 Sep · 07:00 UTC · 15:00 CST · 03:00 ET   (minimal)
  */
 export function formatTimezoneLinesCompact(
   date: Date,
   timeStr: string,
+  { minimal = false }: { minimal?: boolean } = {},
 ): string {
   const combined = combineDateAndTime(date, timeStr);
   const partsIn = (tz: string) => {
@@ -165,11 +169,21 @@ export function formatTimezoneLinesCompact(
   };
 
   const utc = partsIn("UTC");
-  const others = SHARE_TIMEZONES.map(({ flag, tz, label }) => {
-    const local = partsIn(tz);
-    const dayNote = local.day === utc.day ? "" : ` (${local.weekday})`;
-    return `${flag} ${local.time} ${label}${dayNote}`;
-  }).join(" \u00B7 ");
 
-  return `${utc.day} \u00B7 ${utc.time} UTC \u{1F30F}\n${others}`;
+  // Minimal: one line, no emoji (for Discord servers that flag them).
+  if (minimal) {
+    const others = SHARE_TIMEZONES.map(({ tz, label }) => {
+      const local = partsIn(tz);
+      const dayNote = local.day === utc.day ? "" : ` (${local.weekday})`;
+      return `${local.time} ${label}${dayNote}`;
+    });
+    return [`${utc.day}`, `${utc.time} UTC`, ...others].join(" \u00B7 ");
+  }
+
+  // Full: one line per zone, each with its own date.
+  const lines = SHARE_TIMEZONES.map(({ flag, tz, label }) => {
+    const local = partsIn(tz);
+    return `${flag} ${local.day} \u00B7 ${local.time} ${label}`;
+  });
+  return [`\u{1F30F} ${utc.day} \u00B7 ${utc.time} UTC`, ...lines].join("\n");
 }

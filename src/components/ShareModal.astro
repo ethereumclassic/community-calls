@@ -14,23 +14,38 @@ const { call, modalId } = Astro.props;
 
 const callNumber = call.data.callNumber;
 const callUrl = `${siteConfig.url}/calls/${call.data.slug}`;
-const tzLinesCompact = formatTimezoneLinesCompact(
-  call.data.date,
-  call.data.time,
-);
 const agendaSummary = call.data.agendaSummary?.trim();
+const agenda = agendaSummary ? `${agendaSummary}\n\n` : "";
+const greenRoom = call.data.greenRoom ? "Green Room 1h before. " : "";
 
-// One text for the copy button, X, and Telegram. Kept within X's 280 limit,
-// which counts URLs as 23 and emoji as 2.
-const snippet = `ETC Community Call ${callNumber} \u{1F399}\u{FE0F} ${call.data.description}\n\n${agendaSummary ? `${agendaSummary}\n\n` : ""}${tzLinesCompact}\n\n${call.data.greenRoom ? "Green Room 1h before. " : ""}All welcome \u{1F340}\n\n${callUrl}\n\n#EthereumClassic #ETCCC #ETC`;
-const tweetLen = tweetLength(snippet);
-if (tweetLen > TWEET_MAX) {
-  throw new Error(
-    `Share post for call ${callNumber} is ${tweetLen} characters, over the ${TWEET_MAX} X limit. Shorten agendaSummary in the call's frontmatter.`,
-  );
-}
-const twitterUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(snippet)}`;
-const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(callUrl)}&text=${encodeURIComponent(snippet)}`;
+// Two texts, each for the copy button, X and Telegram. Full has emoji and
+// hashtags; Minimal has neither, for Discord servers that flag them. Both are
+// kept within X's 280 limit, which counts URLs as 23 and emoji as 2.
+const variants = [
+  {
+    key: "full",
+    label: "Full",
+    text: `ETC Community Call ${callNumber} \u{1F399}\u{FE0F} ${call.data.description}\n\n${agenda}${formatTimezoneLinesCompact(call.data.date, call.data.time)}\n\n${greenRoom}All welcome \u{1F340}\n\n${callUrl}\n\n#EthereumClassic #ETCCC #ETC`,
+  },
+  {
+    key: "minimal",
+    label: "Minimal",
+    text: `ETC Community Call ${callNumber}: ${call.data.description}\n\n${agenda}${formatTimezoneLinesCompact(call.data.date, call.data.time, { minimal: true })}\n\n${greenRoom}All welcome.\n\n${callUrl}`,
+  },
+].map((v) => {
+  const len = tweetLength(v.text);
+  if (len > TWEET_MAX) {
+    throw new Error(
+      `${v.label} share post for call ${callNumber} is ${len} characters, over the ${TWEET_MAX} X limit. Shorten agendaSummary in the call's frontmatter.`,
+    );
+  }
+  return {
+    ...v,
+    twitterUrl: `https://x.com/intent/tweet?text=${encodeURIComponent(v.text)}`,
+    telegramUrl: `https://t.me/share/url?url=${encodeURIComponent(callUrl)}&text=${encodeURIComponent(v.text)}`,
+  };
+});
+const [first] = variants;
 ---
 
 <dialog id={modalId} class="modal share-modal">
@@ -48,23 +63,52 @@ const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(callUrl)}&t
         Share this call
       </h3>
 
-      <pre
-        id={`${modalId}-snippet`}
-        class="p-4 bg-void border border-etc-green/20 rounded-lg text-sm text-gray-300 font-mono whitespace-pre-wrap">{snippet}</pre>
+      <div class="flex gap-1 mb-2" role="tablist">
+        {
+          variants.map((v, i) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={i === 0 ? "true" : "false"}
+              class="share-tab btn btn-xs font-mono border-etc-green/20 aria-selected:bg-etc-green/20 aria-selected:text-etc-green bg-transparent text-gray-500 hover:text-gray-300"
+              data-modal={modalId}
+              data-variant={v.key}
+              data-twitter={v.twitterUrl}
+              data-telegram={v.telegramUrl}
+            >
+              {v.label}
+            </button>
+          ))
+        }
+      </div>
+
+      {
+        variants.map((v, i) => (
+          <pre
+            id={`${modalId}-snippet-${v.key}`}
+            class:list={[
+              "share-snippet p-4 bg-void border border-etc-green/20 rounded-lg text-sm text-gray-300 font-mono whitespace-pre-wrap",
+              { hidden: i !== 0 },
+            ]}
+            set:text={v.text}
+          />
+        ))
+      }
 
       <!-- Copy & Share buttons -->
       <div class="flex flex-wrap gap-2 mt-3">
         <button
           type="button"
           class="btn btn-sm bg-etc-green/20 border-etc-green/30 hover:bg-etc-green/30 text-etc-green share-copy-btn gap-1.5"
-          data-snippet-id={`${modalId}-snippet`}
+          data-snippet-id={`${modalId}-snippet-${first.key}`}
         >
           <Icon name="lucide:copy" class="icon-sm copy-icon" />
           <Icon name="lucide:check" class="icon-sm check-icon hidden" />
           <span class="copy-text">Copy</span>
         </button>
         <a
-          href={twitterUrl}
+          href={first.twitterUrl}
+          data-share-x
           target="_blank"
           rel="noopener noreferrer"
           class="btn btn-sm bg-surface-elevated border-gray-600/30 hover:bg-surface-hover text-gray-400 hover:text-gray-300 gap-1.5"
@@ -74,7 +118,8 @@ const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(callUrl)}&t
           <span class="text-xs">Post</span>
         </a>
         <a
-          href={telegramUrl}
+          href={first.telegramUrl}
+          data-share-telegram
           target="_blank"
           rel="noopener noreferrer"
           class="btn btn-sm bg-surface-elevated border-gray-600/30 hover:bg-surface-hover text-gray-400 hover:text-gray-300 gap-1.5"
@@ -108,6 +153,30 @@ const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(callUrl)}&t
         e.preventDefault();
         modal.showModal();
       }
+    }
+
+    // Switch between the Full and Minimal texts: show its snippet and point
+    // the copy, X and Telegram buttons at it.
+    const tab = e.target.closest(".share-tab");
+    if (tab) {
+      const modal = document.getElementById(tab.dataset.modal);
+      if (!modal) return;
+      const key = tab.dataset.variant;
+      modal.querySelectorAll(".share-tab").forEach((t) => {
+        t.setAttribute("aria-selected", String(t === tab));
+      });
+      modal.querySelectorAll(".share-snippet").forEach((p) => {
+        p.classList.toggle("hidden", !p.id.endsWith(`-snippet-${key}`));
+      });
+      const copy = modal.querySelector(".share-copy-btn");
+      if (copy) copy.dataset.snippetId = `${tab.dataset.modal}-snippet-${key}`;
+      modal
+        .querySelector("[data-share-x]")
+        ?.setAttribute("href", tab.dataset.twitter);
+      modal
+        .querySelector("[data-share-telegram]")
+        ?.setAttribute("href", tab.dataset.telegram);
+      return;
     }
 
     // Handle copy button

@@ -1,0 +1,18 @@
+{
+  "topic": "ETC Community Call {NN}",
+  "duration": 60,
+  "default_password": false,
+  "settings": {
+    "auto_recording": "none",
+    "disable_recording_control": "none",
+    "auto_start_meeting_summary": false,
+    "auto_start_ai_companion_questions": false,
+    "waiting_room": true,
+    "join_before_host": false,
+    "meeting_authentication": false,
+    "mute_upon_entry": false,
+    "host_video": false,
+    "participant_video": false,
+    "encryption_type": "enhanced_encryption"
+  }
+}

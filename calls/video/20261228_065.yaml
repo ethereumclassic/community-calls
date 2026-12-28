@@ -1,0 +1,47 @@
+# Call 65 video settings. All times are on the original recording clock;
+# scripts/videogen/edit-audio.mjs applies `edit` and writes the map that
+# carries them onto the edited audio.
+
+edit:
+  silence:
+    minGapSec: 2
+    keepSec: 0.75
+    thresholdDb: -40
+
+# Highlight before the preroll: Istora on what the post-quantum transition
+# could mean for ETC, over the Wasp still. It starts at the second
+# "this", and the cuts take out "like, probably", most of the pause after
+# "since" and most of the pause before "if we play".
+coldOpen:
+  from: "1:01:17.02"
+  to: "1:01:25.3"
+  cuts:
+    - { from: "1:01:17.63", to: "1:01:18.9" }
+    - { from: "1:01:21.25", to: "1:01:21.6" }
+    - { from: "1:01:22.4", to: "1:01:23.75" }
+  quote: This is possibly one of the best things to happen to ETC since the DAO fork, if we play our cards right.
+  src: coldopen-01-wasp-guardian.webp
+  # Little silence is left after "right", so a short fade keeps it at full level.
+  fadeOutSec: 0.35
+
+# Pages shown while they are discussed (captured 2026-12-28).
+displays:
+  - from: "0:30.97"
+    to: "1:04.91"
+    src: page-pqai.webp
+  - from: "4:22.54"
+    to: "4:32.66"
+    src: page-triforce.webp
+  - from: "4:32.66"
+    to: "4:54.08"
+    src: page-nexus.webp
+  - from: "8:57.86"
+    to: "9:18.54"
+    src: page-forkmon.webp
+  - from: "9:18.54"
+    to: "9:42.96"
+    src: page-explorer.webp
+
+# YouTube thumbnail: no guest this call, so show all speakers.
+thumbnail:
+  faces: all

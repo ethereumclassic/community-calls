@@ -42,6 +42,7 @@ export type ColdOpen = {
   zoomFrom?: number;
   zoomTo?: number;
   focus?: string; // "x% y%" of the frame
+  fadeOutSec?: number; // audio fade-out at the end of the clip (default 1)
 };
 
 export type SidecarMeta = {

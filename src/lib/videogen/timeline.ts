@@ -334,7 +334,10 @@ export function buildTimeline(spec: TimelineSpec): Timeline {
     coldOpenAudioFrom: meta?.coldOpen?.start ?? 0,
     coldOpenSpans: meta?.coldOpen ? coldOpenSpans(meta.coldOpen) : [],
     coldOpenFadeInSec: coldOpenSec > 0 ? COLD_OPEN_FADE_IN_SEC : 0,
-    coldOpenFadeOutSec: coldOpenSec > 0 ? COLD_OPEN_FADE_OUT_SEC : 0,
+    coldOpenFadeOutSec:
+      coldOpenSec > 0
+        ? (meta?.coldOpen?.fadeOutSec ?? COLD_OPEN_FADE_OUT_SEC)
+        : 0,
     endFadeSec,
     mainDurationSec: mainEnd - mainStart,
     mainAudioOffsetSec: spec.mainAudioOffsetSec ?? 0,

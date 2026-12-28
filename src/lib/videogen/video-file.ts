@@ -50,6 +50,9 @@ const coldOpenSchema = z.object({
   zoomFrom: z.number().positive().optional(),
   zoomTo: z.number().positive().optional(),
   focus: z.string().optional(),
+  // Seconds the clip fades out over (default 1). Shorter keeps the last word
+  // at full level when the audio edit leaves little silence after it.
+  fadeOutSec: z.number().min(0.05).max(2).optional(),
 });
 
 // Audio edit applied by scripts/videogen/edit-audio.mjs before rendering.
@@ -217,6 +220,7 @@ export function buildColdOpen(id: string): ColdOpen | undefined {
   if (c.zoomFrom != null) out.zoomFrom = c.zoomFrom;
   if (c.zoomTo != null) out.zoomTo = c.zoomTo;
   if (c.focus) out.focus = c.focus;
+  if (c.fadeOutSec != null) out.fadeOutSec = c.fadeOutSec;
   return out;
 }
 
